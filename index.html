@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minhas Finanças</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--cor:#ff6f59;--ok:#1f9d6b;--bg:light-dark(#fff,#0c1714);--card:light-dark(#f5f8f6,#13221e);--ink:light-dark(#10201c,#e8f1ed);--mut:light-dark(#5d6f69,#93a6a0);--line:light-dark(#dfe7e3,#22362f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:22px;margin-bottom:14px}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1100px;margin:auto}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
+input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+button{border:0;padding:0 18px;cursor:pointer;font-weight:600}
+.pri{background:var(--g);color:#fff}.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.mut{color:var(--mut);font-size:14px}.hide{display:none!important}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<style>
+#auth{min-height:100vh;display:grid;place-items:center;background:var(--g);padding:20px}
+#auth .card{width:min(420px,100%);background:var(--bg);display:grid;gap:12px;padding:28px}
+#auth h1{font-size:34px;color:var(--g)}@media(prefers-color-scheme:dark){#auth h1{color:var(--lime)}}
+.tabs{display:flex;gap:6px}.tabs button{flex:1}.tabs .on{background:var(--g);color:#fff}
+#authMsg{font-size:14px;min-height:20px}
+</style>
+<section id="auth">
+  <form class="card" id="authForm">
+    <h1>Minhas Finanças</h1>
+    <p class="mut" style="margin:0">Entradas, gastos, metas e lançamentos por voz pelo Muse.</p>
+    <div class="tabs"><button type="button" class="on" data-m="in">Entrar</button><button type="button" class="sec" data-m="up">Criar conta</button></div>
+    <input id="aNome" placeholder="Seu nome" class="hide" autocomplete="name">
+    <input id="aEmail" type="email" placeholder="E-mail" required autocomplete="email">
+    <input id="aSenha" type="password" placeholder="Senha (mín. 6)" required minlength="6" autocomplete="current-password">
+    <button class="pri" id="aBtn">Entrar</button>
+    <div id="authMsg"></div>
+  </form>
+</section>
+
+<div id="app" class="hide">
+<style>
+.top{background:var(--g);color:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.bar b{font-family:"Inter Tight";font-size:20px}.bar select,.bar button{background:#ffffff1a;color:#fff;border:1px solid #ffffff33;width:auto}
+.bar select option{color:#000}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:end}
+.saldo{font-size:clamp(40px,8vw,68px);color:var(--lime)}.saldo.neg{color:var(--cor)}
+.trio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.trio div{border-top:1px solid #ffffff40;padding-top:8px}.trio span{display:block;font-size:13px;opacity:.75}.trio strong{font-size:22px;font-family:"Inter Tight"}
+.cats{display:grid;gap:9px}
+.crow{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.track{height:14px;background:#ffffff1f;border-radius:7px;overflow:hidden;position:relative}
+.fill{height:100%;border-radius:7px;transition:width .5s}
+.crow .money{opacity:.9}.over{color:var(--cor);font-weight:700}
+@media(max-width:700px){.hero{grid-template-columns:1fr}}
+</style>
+<header class="top band"><div class="wrap">
+  <div class="bar"><b id="ola">Olá</b><div style="display:flex;gap:8px"><select id="mes" aria-label="Mês"></select><button id="sair">Sair</button></div></div>
+  <div class="hero">
+    <div><div class="mut" style="color:#ffffffb0">Saldo do mês</div><div class="big saldo money" id="saldo">R$ 0,00</div>
+      <div class="trio"><div><span>Entradas</span><strong class="money" id="tEnt">R$ 0</strong></div><div><span>Saídas</span><strong class="money" id="tSai">R$ 0</strong></div></div></div>
+    <div><div class="mut" style="color:#ffffffb0;margin-bottom:10px">Gastos por categoria (barra = orçamento)</div><div class="cats" id="cats"></div></div>
+  </div>
+</div></header>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.lf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lf .full{grid-column:1/-1}
+.seg{display:flex;gap:6px}.seg button{flex:1}.seg .on.s{background:var(--cor);color:#fff}.seg .on.e{background:var(--ok);color:#fff}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+</style>
+<main class="band"><div class="wrap grid2">
+  <section class="card">
+    <h2>Novo lançamento</h2>
+    <form class="lf" id="lForm">
+      <div class="seg full"><button type="button" class="sec on s" data-t="saida">Gasto</button><button type="button" class="sec e" data-t="entrada">Entrada</button></div>
+      <input id="lValor" inputmode="decimal" placeholder="Valor (ex: 52,90)" required>
+      <input id="lData" type="date" required>
+      <select id="lCat" class="full"></select>
+      <input id="lDesc" class="full" placeholder="Descrição (opcional)">
+      <button class="pri full">Lançar</button>
+    </form>
+  </section>
+
+  <section class="card" id="museBox">
+    <h2>Conectar meu Muse</h2>
+    <p class="mut" style="margin-top:0">Depois de conectado, é só mandar pro Muse algo como <em>"gastei 50 no mercado"</em> ou <em>"como tá meu mês?"</em>.</p>
+    <p id="tokInfo" class="mut"></p>
+    <button class="pri" id="gerar">Gerar minha chave e instruções</button>
+    <div id="museOut" class="hide" style="margin-top:12px">
+      <p class="mut" style="margin:0 0 6px"><b>Copie o texto abaixo e cole numa conversa com o Muse.</b> A chave aparece só agora. Se perder, gere outra (a antiga para de funcionar).</p>
+      <textarea id="musePrompt" readonly style="width:100%;min-height:170px;font:13px/1.45 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px"></textarea>
+      <button class="sec" id="copiar" style="margin-top:8px">Copiar texto</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Orçamento por categoria</h2>
+    <div id="orc" style="display:grid;gap:8px"></div>
+    <form id="nCat" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input id="nCatNome" placeholder="Nova categoria de gasto" style="flex:1 1 180px" required><button class="sec">Adicionar</button></form>
+  </section>
+
+  <section class="card">
+    <h2>Metas</h2>
+    <div id="metas" style="display:grid;gap:12px"></div>
+    <form id="nMeta" class="lf" style="margin-top:12px"><input id="mNome" class="full" placeholder="Meta (ex: Viagem)" required><input id="mAlvo" inputmode="decimal" placeholder="Valor alvo" required><input id="mPrazo" type="date"><button class="sec full">Criar meta</button></form>
+  </section>
+</div></main>
+
+<style>
+.ext{width:100%;border-collapse:collapse;font-size:15px}.ext td,.ext th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+.ext td.v{text-align:right}.ext .x{background:none;color:var(--mut);min-height:36px;padding:0 8px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.vs{color:var(--cor)}.ve{color:var(--ok)}
+@media(max-width:600px){.ext .d{display:none}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap card">
+  <h2>Extrato do mês</h2>
+  <div style="overflow-x:auto"><table class="ext"><thead><tr><th>Data</th><th>Descrição</th><th class="d">Categoria</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody id="extrato"></tbody></table></div>
+  <p id="vazio" class="mut hide">Nenhum lançamento neste mês ainda.</p>
+</div></section>
+</div>
+
+<div id="toast" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--g);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:9"></div>
+
+<script>
+{
+const SUPA_URL = "https://uhsubitinvskyzrkgwbi.supabase.co";
+const SUPA_KEY = "sb_publishable_lNC5bN6Ib1SUwynCqDGm3Q_i8MCi-p2";
+const API = SUPA_URL + "/functions/v1/muse";
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const num = (s) => Number(String(s).replace(/\./g, "").replace(",", ".")) || Number(s) || 0;
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const toast = (t) => { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => (el.style.display = "none"), 2600); };
+let user = null, cats = [], tipo = "saida", modo = "in";
+
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  modo = b.dataset.m; document.querySelectorAll(".tabs button").forEach((x) => { x.className = x === b ? "on" : "sec"; });
+  $("aNome").classList.toggle("hide", modo !== "up"); $("aBtn").textContent = modo === "up" ? "Criar conta" : "Entrar"; $("authMsg").textContent = "";
+});
+$("authForm").onsubmit = async (e) => {
+  e.preventDefault(); const email = $("aEmail").value.trim(), password = $("aSenha").value; $("aBtn").disabled = true; $("authMsg").textContent = "Aguarde…";
+  const r = modo === "up" ? await sb.auth.signUp({ email, password, options: { data: { nome: $("aNome").value.trim() } } }) : await sb.auth.signInWithPassword({ email, password });
+  $("aBtn").disabled = false;
+  if (r.error) { $("authMsg").textContent = r.error.message.includes("Invalid login") ? "E-mail ou senha incorretos." : r.error.message; return; }
+  if (modo === "up" && !r.data.session) { $("authMsg").textContent = "Conta criada! Confirme no seu e-mail e depois entre."; return; }
+};
+sb.auth.onAuthStateChange((_e, s) => { if (s?.user && s.user.id !== user?.id) { user = s.user; setTimeout(start, 0); } if (!s) { user = null; $("app").classList.add("hide"); $("auth").classList.remove("hide"); } });
+$("sair").onclick = () => sb.auth.signOut();
+
+function montaMeses() { const sel = $("mes"); const d = new Date(); let h = ""; for (let i = 0; i < 12; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); const v = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; h += `<option value="${v}">${x.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</option>`; } sel.innerHTML = h; sel.onchange = carregar; }
+
+async function start() {
+  $("auth").classList.add("hide"); $("app").classList.remove("hide");
+  $("ola").textContent = "Olá, " + (user.user_metadata?.nome || user.email.split("@")[0]);
+  montaMeses(); $("lData").value = hoje(); await carregar(); tokInfo();
+}
+
+async function carregar() {
+  const mes = $("mes").value; const [y, m] = mes.split("-").map(Number); const fim = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`;
+  const [c, l, mt] = await Promise.all([
+    sb.from("categorias").select("*").order("nome"),
+    sb.from("lancamentos").select("*").gte("data", mes + "-01").lt("data", fim).order("data", { ascending: false }).order("created_at", { ascending: false }),
+    sb.from("metas").select("*").order("created_at"),
+  ]);
+  cats = c.data || []; const ls = l.data || [];
+  let ent = 0, sai = 0; const por = {};
+  ls.forEach((x) => { const v = Number(x.valor); if (x.tipo === "entrada") ent += v; else { sai += v; por[x.categoria_id] = (por[x.categoria_id] || 0) + v; } });
+  $("tEnt").textContent = brl(ent); $("tSai").textContent = brl(sai); $("saldo").textContent = brl(ent - sai); $("saldo").classList.toggle("neg", ent - sai < 0);
+  const gastos = cats.filter((k) => k.tipo === "saida" && (por[k.id] || k.orcamento)).sort((a, b) => (por[b.id] || 0) - (por[a.id] || 0));
+  const maxV = Math.max(1, ...gastos.map((k) => Math.max(por[k.id] || 0, Number(k.orcamento) || 0)));
+  $("cats").innerHTML = gastos.length ? gastos.map((k) => { const g = por[k.id] || 0, o = Number(k.orcamento) || 0, ref = o || maxV, pct = Math.min(100, (g / ref) * 100), over = o && g > o;
+    return `<div class="crow"><span>${esc(k.nome)}</span><div class="track"><div class="fill" style="width:${pct}%;background:${over ? "var(--cor)" : esc(k.cor)}"></div></div><span class="money ${over ? "over" : ""}">${brl(g)}${o ? ` / ${brl(o)}` : ""}</span></div>`; }).join("") : `<p style="opacity:.75;margin:0">Seus gastos aparecem aqui.</p>`;
+  preencheCats();
+  $("orc").innerHTML = cats.filter((k) => k.tipo === "saida").map((k) => `<label style="display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;align-items:center"><span>${esc(k.nome)}</span><input data-orc="${esc(k.id)}" inputmode="decimal" placeholder="sem limite" value="${k.orcamento ? String(k.orcamento).replace(".", ",") : ""}"></label>`).join("");
+  document.querySelectorAll("[data-orc]").forEach((i) => i.onchange = async () => { const v = i.value.trim() ? num(i.value) : null; await sb.from("categorias").update({ orcamento: v }).eq("id", i.dataset.orc); toast("Orçamento salvo"); carregar(); });
+  const metas = mt.data || [];
+  $("metas").innerHTML = metas.length ? metas.map((x) => { const p = Math.min(100, (x.valor_atual / x.valor_alvo) * 100);
+    return `<div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.nome)}</b><span class="money mut">${brl(x.valor_atual)} de ${brl(x.valor_alvo)}${x.prazo ? " · até " + new Date(x.prazo + "T12:00").toLocaleDateString("pt-BR") : ""}</span></div>
+    <div class="track" style="background:var(--line);margin:6px 0"><div class="fill" style="width:${p}%;background:var(--ok)"></div></div>
+    <div style="display:flex;gap:6px"><input data-meta="${esc(x.id)}" inputmode="decimal" placeholder="Guardar R$" style="max-width:150px"><button class="sec" data-mok="${esc(x.id)}">+ Guardar</button><button class="sec" data-mdel="${esc(x.id)}" aria-label="Excluir meta">✕</button></div></div>`; }).join("") : `<p class="mut" style="margin:0">Nenhuma meta ainda.</p>`;
+  document.querySelectorAll("[data-mok]").forEach((b) => b.onclick = async () => { const id = b.dataset.mok, inp = document.querySelector(`[data-meta="${id}"]`), v = num(inp.value); if (!v) return; const mm = metas.find((z) => z.id === id); await sb.from("metas").update({ valor_atual: Number(mm.valor_atual) + v }).eq("id", id); toast("Guardado!"); carregar(); });
+  document.querySelectorAll("[data-mdel]").forEach((b) => b.onclick = async () => { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Excluir?"; return; } await sb.from("metas").delete().eq("id", b.dataset.mdel); carregar(); });
+  const nomeCat = (id) => cats.find((k) => k.id === id)?.nome || "—";
+  $("vazio").classList.toggle("hide", ls.length > 0);
+  $("extrato").innerHTML = ls.map((x) => `<tr><td class="money">${new Date(x.data + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</td><td>${esc(x.descricao || nomeCat(x.categoria_id))}${x.origem === "muse" ? ' <span class="tag">Muse</span>' : ""}</td><td class="d">${esc(nomeCat(x.categoria_id))}</td><td class="v money ${x.tipo === "saida" ? "vs" : "ve"}">${x.tipo === "saida" ? "−" : "+"} ${brl(x.valor)}</td><td><button class="x" data-del="${esc(x.id)}" aria-label="Apagar">✕</button></td></tr>`).join("");
+  document.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Apagar?"; return; } await sb.from("lancamentos").delete().eq("id", b.dataset.del); toast("Apagado"); carregar(); });
+}
+function preencheCats() { const cur = $("lCat").value; $("lCat").innerHTML = cats.filter((k) => k.tipo === tipo).map((k) => `<option value="${esc(k.id)}">${esc(k.nome)}</option>`).join(""); if ([...$("lCat").options].some((o) => o.value === cur)) $("lCat").value = cur; }
+
+document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { tipo = b.dataset.t; document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b)); preencheCats(); });
+$("lForm").onsubmit = async (e) => { e.preventDefault(); const valor = num($("lValor").value); if (!(valor > 0)) return toast("Valor inválido");
+  const { error } = await sb.from("lancamentos").insert({ tipo, valor, data: $("lData").value, categoria_id: $("lCat").value || null, descricao: $("lDesc").value.trim() || null });
+  if (error) return toast("Erro: " + error.message); $("lValor").value = ""; $("lDesc").value = ""; toast("Lançado!"); carregar(); };
+$("nCat").onsubmit = async (e) => { e.preventDefault(); const { error } = await sb.from("categorias").insert({ nome: $("nCatNome").value.trim(), tipo: "saida", cor: `hsl(${Math.random() * 360 | 0} 65% 50%)` }); if (error) return toast("Já existe"); $("nCatNome").value = ""; carregar(); };
+$("nMeta").onsubmit = async (e) => { e.preventDefault(); await sb.from("metas").insert({ nome: $("mNome").value.trim(), valor_alvo: num($("mAlvo").value), prazo: $("mPrazo").value || null }); e.target.reset(); carregar(); };
+
+async function tokInfo() { const { data } = await sb.from("api_tokens").select("prefixo,created_at").maybeSingle(); $("tokInfo").textContent = data ? `Chave ativa: ${data.prefixo}… (criada em ${new Date(data.created_at).toLocaleDateString("pt-BR")})` : "Nenhuma chave criada ainda."; $("gerar").textContent = data ? "Gerar nova chave" : "Gerar minha chave e instruções"; }
+$("gerar").onclick = async () => {
+  if ($("gerar").dataset.sure !== "1" && $("tokInfo").textContent.startsWith("Chave ativa")) { $("gerar").dataset.sure = "1"; $("gerar").textContent = "Confirmar? A chave antiga para de funcionar"; return; }
+  $("gerar").dataset.sure = ""; const { data, error } = await sb.rpc("gerar_token_muse"); if (error) return toast("Erro: " + error.message);
+  $("musePrompt").value = `Crie um conector personalizado (custom connector) chamado "Minhas Finanças" para a minha API de finanças pessoais.
+
+URL base: ${API}
+Autenticação: header "Authorization: Bearer ${data}" (guarde essa chave no seu cofre de credenciais).
+A documentação dos endpoints está em GET ${API} (sem autenticação).
+
+Endpoints:
+- POST /lancar  body JSON {tipo: "saida"|"entrada", valor: número, descricao: texto, categoria: nome, data: "AAAA-MM-DD" opcional}
+- GET /resumo?mes=AAAA-MM  (saldo, entradas, saídas e gasto por categoria vs orçamento)
+- GET /lancamentos?limite=10
+- GET /categorias
+- DELETE /lancamentos/{id}  (desfazer)
+
+Como usar daqui pra frente, em qualquer conversa:
+- Quando eu disser algo como "gastei 50 no mercado", "paguei 120 de luz" ou "recebi 3000 de salário", lance na hora com POST /lancar, escolhendo a categoria mais parecida de GET /categorias, e me confirme em uma linha.
+- Quando eu perguntar como está meu mês, use GET /resumo e me avise se alguma categoria estourou o orçamento.
+- Pode lançar sem pedir minha aprovação toda vez.
+
+Teste agora chamando GET /categorias e me mostre o resultado.`;
+  $("museOut").classList.remove("hide"); tokInfo();
+};
+$("copiar").onclick = async () => { try { await navigator.clipboard.writeText($("musePrompt").value); toast("Copiado! Cole no Muse."); } catch { $("musePrompt").select(); toast("Selecionei o texto: copie com Ctrl+C"); } };
+}
+</script>
+</body>
+</html>
